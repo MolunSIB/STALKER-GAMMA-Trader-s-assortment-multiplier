@@ -1,0 +1,1 @@
+# STALKER-GAMMA-Trader-s-assortment-multiplier
