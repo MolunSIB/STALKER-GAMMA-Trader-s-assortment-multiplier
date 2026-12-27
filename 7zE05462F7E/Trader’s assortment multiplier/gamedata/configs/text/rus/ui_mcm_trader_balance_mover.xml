@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="ui_mcm_menu_trader_balance_mover">
+		<text>Множитель ассортимента торговцев</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_title">
+		<text>Trader’s assortment multiplier</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_desc_main">
+		<text>Умножает количество товаров у торговцев при рестоке.\nИзменения применяются при следующем рестоке торговца. 1.0 = ассортимент не меняется.\nИтоговый множитель ограничен x10.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_global_enabled">
+		<text>Включить глобальный множитель</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_global_enabled_desc">
+		<text>Высший приоритет. Если включено, для всех торговцев используется глобальный ползунок ниже, а все индивидуальные ползунки игнорируются. Если выключено, работают индивидуальные ползунки торговцев.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_global_mult">
+		<text>Глобальный множитель</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_global_mult_desc">
+		<text>Во сколько раз увеличивать ассортимент всех торговцев (от 1.0 до 10.0). Работает только при включённой галочке глобального множителя. Итоговый множитель с учётом Raylink ограничен x10.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_desc">
+		<text>Поддержка Raylink.\nЕсли галочка Raylink включена и активна сессия Raylink, итоговый множитель = выбранный множитель * множитель Raylink * количество игроков онлайн.\nВне активной сессии Raylink (или без Raylink) множитель Raylink равен 1.\nМножитель Raylink работает только при выключенной штатной балансировке партии Raylink. Итоговый множитель ограничен x10.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_blocked">
+		<text>Множитель Raylink сейчас недоступен: в этом мире Raylink включён «Баланс кооператива» (режимы «Фиксированные множители» и «За каждого нового игрока»). Он выбирается при создании мира и уже сам масштабирует ассортимент торговцев. Для множителя Raylink нужен мир с режимом «Обычный».</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_state">
+		<text>Raylink: множитель по игрокам онлайн</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_state_desc">
+		<text>Включает и выключает множитель Raylink; в подписи показаны текущее состояние и множитель Raylink.\nЕсли галочка стоит и активна сессия Raylink, итоговый множитель = выбранный множитель * множитель Raylink * количество игроков онлайн.\nБез активной сессии Raylink (или без Raylink) множитель Raylink равен 1.\nНастройка недоступна, если в мире Raylink включена штатная балансировка партии.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_mult">
+		<text>Множитель Raylink</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_mult_desc">
+		<text>Множитель Raylink (от 1.0 до 10.0). Работает только при включённой галочке Raylink и активной сессии Raylink; дополнительно умножается на количество игроков онлайн.\nИтоговый множитель с учётом выбранного выше множителя ограничен x10.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_cap_off">
+		<text>Raylink: ВЫКЛ (множитель x1.0)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_cap_on">
+		<text>Raylink: ВКЛ · x%.1f * %d онлайн = x%.1f</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_cap_wait">
+		<text>Raylink: ВКЛ (нет активной сессии, множитель x1.0)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_raylink_cap_none">
+		<text>Raylink: ВКЛ (Raylink не найден, множитель x1.0)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_individual_desc">
+		<text>Индивидуальные множители торговцев.\nИспользуются только когда глобальный множитель выключен. Каждый ползунок относится к торговому профилю; все торговцы с этим профилем используют один ползунок. Изменения применяются при следующем рестоке.</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_sidorovich">
+		<text>Сидорович</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_generic_barman">
+		<text>Бармен</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_generic_mechanic">
+		<text>Механики (все)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_generic_medic">
+		<text>Медики (все)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_butcher">
+		<text>Мясник / Лесник</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_owl">
+		<text>Сыч</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_nimble">
+		<text>Нимбл</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_loris">
+		<text>Лорис</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_flea_market">
+		<text>Блошиный рынок (день)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_flea_market_night">
+		<text>Блошиный рынок (ночь)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_csky_spore">
+		<text>Спор</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_ecolog_hermann">
+		<text>Германн</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_ecolog_sakharov">
+		<text>Сахаров</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_freedom_ashot">
+		<text>Ашот</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_freedom">
+		<text>Свобода (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_duty">
+		<text>Долг (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_bandit">
+		<text>Бандиты (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_bandit_basic">
+		<text>Бандиты (базовый)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_renegade">
+		<text>Ренегаты (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_mercenary">
+		<text>Наёмники (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_mercenary_basic">
+		<text>Наёмники (базовый)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_mercenary_meeker">
+		<text>Микер</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_monolith">
+		<text>Монолит (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_monolith_basic">
+		<text>Монолит (базовый)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_military">
+		<text>Военные (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_military_esc">
+		<text>Военные (базовый)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_isg">
+		<text>UNISG (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_isg_light">
+		<text>UNISG (лёгкий)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_isg_mission">
+		<text>UNISG (миссия/техник)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_greh">
+		<text>Грех (торговец)</text>
+	</string>
+	<string id="ui_mcm_trader_balance_mover_trade_stalker_basic">
+		<text>Сталкеры (торговец)</text>
+	</string>
+</string_table>
