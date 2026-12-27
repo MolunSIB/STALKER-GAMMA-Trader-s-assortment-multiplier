@@ -1,0 +1,571 @@
+-- Trader's assortment multiplier
+-- Multiplies trader restock assortment.
+-- Settings are read from MCM (ui_mcm); optional Raylink mode scales by the Raylink
+-- slider and the number of players online in the Raylink session.
+
+local MCM_PATH = "trader_balance_mover"
+local APPLY_DELAY = 0.05
+local MAX_TOTAL_MULT = 10
+
+-- Trade profiles that get individual MCM sliders (order matches the MCM script).
+local PROFILES = {
+	"trade_stalker_sidorovich",
+	"trade_generic_barman",
+	"trade_generic_mechanic",
+	"trade_generic_medic",
+	"trade_stalker_butcher",
+	"trade_stalker_owl",
+	"trade_stalker_nimble",
+	"trade_stalker_loris",
+	"trade_stalker_flea_market",
+	"trade_stalker_flea_market_night",
+	"trade_csky_spore",
+	"trade_ecolog_hermann",
+	"trade_ecolog_sakharov",
+	"trade_freedom_ashot",
+	"trade_freedom",
+	"trade_duty",
+	"trade_bandit",
+	"trade_bandit_basic",
+	"trade_renegade",
+	"trade_mercenary",
+	"trade_mercenary_basic",
+	"trade_mercenary_meeker",
+	"trade_monolith",
+	"trade_monolith_basic",
+	"trade_military",
+	"trade_military_esc",
+	"trade_isg",
+	"trade_isg_light",
+	"trade_isg_mission",
+	"trade_greh",
+	"trade_stalker_basic",
+}
+
+local PROFILE_SET = {}
+for i = 1, #PROFILES do
+	PROFILE_SET[PROFILES[i]] = true
+end
+
+-- Snapshot of trader inventory item ids taken right before a restock, keyed by npc id.
+local pre_restock_ids = {}
+-- Snapshots waiting for the delayed apply pass after all trader_on_restock callbacks finish.
+local pending_applies = {}
+local installed = false
+local apply_seq = 0
+
+local function log(fmt, ...)
+	printf("[Trader's assortment multiplier] " .. fmt, ...)
+end
+
+-- Resolve a script table through the game's lazy script loader.
+local function get_script(name)
+	local v = rawget(_G, name)
+	if v ~= nil then
+		return v
+	end
+	local ok, mod = pcall(function()
+		return _G[name]
+	end)
+	if ok then
+		return mod
+	end
+	return nil
+end
+
+local function get_opt(name, default)
+	local mcm = get_script("ui_mcm")
+	if mcm and type(mcm.get) == "function" then
+		local ok, v = pcall(mcm.get, MCM_PATH .. "/" .. name)
+		if ok and v ~= nil then
+			return v
+		end
+	end
+	return default
+end
+
+local function is_true(v)
+	return v == true or v == 1 or v == "true" or v == "1"
+end
+
+local function to_mult(v)
+	v = tonumber(v) or 1
+	if v < 1 then
+		v = 1
+	end
+	if v > MAX_TOTAL_MULT then
+		v = MAX_TOTAL_MULT
+	end
+	return v
+end
+
+-- Returns: engine_present (boolean), players_online (>= 1 when active), session_active (boolean)
+local function raylink_status()
+	local api = rawget(_G, "coop")
+	if not api then
+		return false, 0, false
+	end
+
+	local active = false
+	if type(api.is_active) == "function" then
+		local ok, v = pcall(function()
+			return api.is_active()
+		end)
+		if ok and v == true then
+			active = true
+		end
+	end
+	if not active and type(api.session_info) == "function" then
+		local ok, info = pcall(function()
+			return api.session_info()
+		end)
+		if ok and type(info) == "table" and info.active == true then
+			active = true
+		end
+	end
+	if not active then
+		local cm = get_script("coop_mods_core")
+		if cm and type(cm.active) == "function" then
+			local ok, v = pcall(cm.active)
+			if ok and v == true then
+				active = true
+			end
+		end
+	end
+	if not active then
+		return true, 0, false
+	end
+
+	-- Number of players online in the Raylink session (not the number of saved profiles).
+	local count = 0
+
+	local cu = get_script("coop_util")
+	if cu and type(cu.players) == "function" then
+		local ok, list = pcall(cu.players)
+		if ok and type(list) == "table" then
+			count = #list
+		end
+	end
+
+	if count <= 0 and type(api.players) == "function" then
+		local ok, list = pcall(function()
+			return api.players()
+		end)
+		if ok and type(list) == "table" then
+			count = #list
+		end
+	end
+
+	if count <= 0 then
+		local cm = get_script("coop_mods_core")
+		if cm and type(cm.players) == "function" then
+			local ok, list = pcall(cm.players)
+			if ok and type(list) == "table" then
+				count = #list
+			end
+		end
+	end
+
+	if count <= 0 and type(api.session_info) == "function" then
+		local ok, info = pcall(function()
+			return api.session_info()
+		end)
+		if ok and type(info) == "table" and type(info.players) == "table" then
+			count = #info.players
+		end
+	end
+
+	if count < 1 then
+		count = 1
+	end
+
+	return true, count, true
+end
+
+local gamma_balance_checked = false
+local gamma_balance_present = false
+
+-- Raylink's own adapter (coop_mods_raylink_balance) turns the built-in party balance off on this
+-- process when the standalone RayLink Balance mod (gamma_party_balance.script) is installed.
+local function gamma_balance_installed()
+	if gamma_balance_checked then
+		return gamma_balance_present
+	end
+	local ok, present = pcall(function()
+		local found = getFS():exist("$game_scripts$", "gamma_party_balance.script")
+		return found ~= nil and found ~= false
+	end)
+	gamma_balance_checked = true
+	gamma_balance_present = ok and present == true
+	return gamma_balance_present
+end
+
+-- True when Raylink's built-in party balance (coop_game_balance) is enabled for the current world.
+-- Safe without Raylink or on builds without the party balance: returns false.
+local function party_balance_enabled()
+	local api = rawget(_G, "coop")
+	if not api then
+		return false
+	end
+	if gamma_balance_installed() then
+		return false
+	end
+
+	local sync = api.sync
+	if sync and type(sync.get) == "function" then
+		local ok, v = pcall(function()
+			return sync.get("session", "balance")
+		end)
+		if ok and type(v) == "table" then
+			if v.mode == "fixed" or v.mode == "auto" then
+				return true
+			end
+			if v.mode == "off" then
+				return false
+			end
+		end
+	end
+
+	local gs = get_script("coop_game_settings")
+	if gs and type(gs.active) == "function" then
+		local ok, rec = pcall(gs.active)
+		if ok and type(rec) == "table" and type(rec.balance) == "table" then
+			if rec.balance.mode == "fixed" or rec.balance.mode == "auto" then
+				return true
+			end
+		end
+	end
+
+	local gb = get_script("coop_game_balance")
+	if gb and type(gb.stock_bonuses) == "function" then
+		local ok, bonuses = pcall(gb.stock_bonuses)
+		if ok and type(bonuses) == "table" and next(bonuses) ~= nil then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Exposed for diagnostics / compatibility.
+-- Returns: engine_present, players_online, session_active, party_balance_enabled
+function trader_balance_mover_raylink_info()
+	local present, count, active = raylink_status()
+	return present, count, active, party_balance_enabled()
+end
+
+local function profile_key(npc)
+	if not npc then
+		return nil
+	end
+	local id = npc:id()
+	if not id then
+		return nil
+	end
+	local profile = trade_manager.get_trade_profile(id, "cfg_ltx")
+	if type(profile) ~= "string" or profile == "" then
+		return nil
+	end
+	local norm = string.gsub(profile, "\\", "/")
+	local name = string.match(norm, "([^/]+)$") or norm
+	name = string.lower(name)
+	name = string.gsub(name, "%.ltx$", "")
+	return name
+end
+
+local function t2c(t)
+	if not t then
+		return nil
+	end
+	local ct = game.CTime()
+	ct:set(t.Y, t.M, t.D, t.h, t.m, t.s, t.ms)
+	return ct
+end
+
+local function is_restock_due(id, force_refresh)
+	local reup_time = trade_manager.get_trade_profile(id, "resupply_time")
+	local restock_time = 24
+	if game_difficulties and type(game_difficulties.get_eco_factor) == "function" then
+		local ok, v = pcall(game_difficulties.get_eco_factor, "restock")
+		if ok and tonumber(v) then
+			restock_time = tonumber(v)
+		end
+	end
+	if force_refresh then
+		restock_time = 0
+	end
+	if reup_time and game.get_game_time():diffSec(t2c(reup_time)) < (restock_time * 3600) then
+		return false
+	end
+	return true
+end
+
+local FURNITURE = {
+	["esc_m_trader"] = true,
+	["red_m_lesnik"] = true,
+}
+
+local function near_actor(npc)
+	local name = npc:name()
+	if FURNITURE[name] then
+		if not db.actor then
+			return false
+		end
+		local dist = npc:position():distance_to(db.actor:position())
+		if dist > 20 then
+			return false
+		end
+	end
+	return true
+end
+
+-- Store the set of item ids currently in the trader inventory.
+local function snapshot_ids(npc)
+	local ids = {}
+	local function itr(_, item)
+		if item then
+			local iid = item:id()
+			if iid then
+				ids[iid] = true
+			end
+		end
+	end
+	npc:iterate_inventory(itr)
+	return ids
+end
+
+-- Copy condition/ammo/uses of a freshly added item so spawned copies match it.
+local function copy_props(item)
+	local props = nil
+
+	local ok_c, cond = pcall(function()
+		return item:condition()
+	end)
+	if ok_c and type(cond) == "number" and cond < 0.9999 then
+		props = props or {}
+		props.cond = cond
+	end
+
+	local ok_a, ammo = pcall(function()
+		return item:ammo_get_count()
+	end)
+	if ok_a and type(ammo) == "number" and ammo > 0 then
+		props = props or {}
+		props.ammo = ammo
+	end
+
+	local ok_u, uses = pcall(function()
+		return item:get_remaining_uses()
+	end)
+	if ok_u and type(uses) == "number" and uses > 0 then
+		props = props or {}
+		props.uses = uses
+	end
+
+	return props
+end
+
+-- Group items whose ids were not present in the pre-restock snapshot by section.
+local function collect_added(npc, before)
+	local added = {}
+	local function itr(_, item)
+		if not item then
+			return
+		end
+		local iid = item:id()
+		if not iid or before[iid] then
+			return
+		end
+		local sec = item:section()
+		if not sec then
+			return
+		end
+		local list = added[sec]
+		if not list then
+			list = {}
+			added[sec] = list
+		end
+		-- Keep plain items (no special props) in the list too: false is not nil, so the
+		-- array grows and the item is counted; a missing entry would otherwise be lost.
+		list[#list + 1] = copy_props(item) or false
+	end
+	npc:iterate_inventory(itr)
+	return added
+end
+
+-- Returns: total, profile, base, raylink_factor, capped
+local function total_multiplier(npc)
+	local profile = profile_key(npc)
+
+	local base = 1
+	if is_true(get_opt("global_enabled", false)) then
+		-- Global multiplier has the highest priority; individual sliders are ignored.
+		base = to_mult(get_opt("global_mult", 1))
+	elseif profile and PROFILE_SET[profile] then
+		base = to_mult(get_opt(profile, 1))
+	end
+
+	-- Raylink mode: only works when enabled in MCM, a Raylink session is active and
+	-- Raylink's built-in party balance (coop_game_balance) is off.
+	-- The Raylink factor is raylink_mult * players online and equals 1 otherwise.
+	local raylink_factor = 1
+	if is_true(get_opt("raylink_state", false)) and not party_balance_enabled() then
+		local present, online, active = raylink_status()
+		if present and active then
+			local raylink_mult = to_mult(get_opt("raylink_mult", 1))
+			raylink_factor = raylink_mult * online
+		end
+	end
+
+	local total = base * raylink_factor
+	if total < 1 then
+		total = 1
+	end
+	local capped = total > MAX_TOTAL_MULT
+	if capped then
+		total = MAX_TOTAL_MULT
+	end
+	return total, profile, base, raylink_factor, capped
+end
+
+local function apply_multiplier(npc, before)
+	if not npc then
+		return
+	end
+	local alive_ok, alive = pcall(function()
+		return npc:alive()
+	end)
+	if alive_ok and alive == false then
+		return
+	end
+
+	local total, profile, base, raylink_factor, capped = total_multiplier(npc)
+	local extra_mult = total - 1
+	if extra_mult <= 0.0001 then
+		return
+	end
+
+	local added = collect_added(npc, before)
+	local spawned = 0
+
+	for sec, props_list in pairs(added) do
+		local count = #props_list
+		local want = count * extra_mult
+		local n = math.floor(want)
+		if math.random() < (want - n) then
+			n = n + 1
+		end
+		for k = 1, n do
+			local props = props_list[((k - 1) % count) + 1]
+			local ok, res
+			if props then
+				ok, res = pcall(alife_create_item, sec, npc, props)
+			else
+				ok, res = pcall(alife_create_item, sec, npc)
+			end
+			if ok and res then
+				spawned = spawned + 1
+			end
+		end
+	end
+
+	if spawned > 0 then
+		log("%s (%s): stock x%.2f%s (base x%.2f, raylink x%.2f), added %d item(s)",
+			tostring(npc:name()), tostring(profile), total, capped and " [cap x10]" or "", base, raylink_factor, spawned)
+	end
+end
+
+-- Runs shortly after trader_on_restock callbacks, so items added by other mods are multiplied too.
+local function apply_event(npc)
+	if npc then
+		local id = npc:id()
+		local before = id and pending_applies[id]
+		if before then
+			pending_applies[id] = nil
+			pcall(apply_multiplier, npc, before)
+		end
+	end
+	return true
+end
+
+function on_game_start()
+	pre_restock_ids = {}
+	pending_applies = {}
+	gamma_balance_checked = false
+	gamma_balance_present = false
+	if installed then
+		return
+	end
+
+	local tm = get_script("trade_manager")
+	local tai = get_script("trader_autoinject")
+	if not tm or type(tm.update) ~= "function" then
+		log("trade_manager.update not found; mod is inactive")
+		return
+	end
+	if not tai then
+		log("trader_autoinject not found; mod is inactive")
+		return
+	end
+
+	installed = true
+
+	local prev_update = tm.update
+	tm.update = function(npc, force_refresh)
+		local snap = nil
+		local snap_id = nil
+
+		if npc then
+			pcall(function()
+				local alive_ok, alive = pcall(function()
+					return npc:alive()
+				end)
+				if not alive_ok or alive == false then
+					return
+				end
+				if not near_actor(npc) then
+					return
+				end
+				local id = npc:id()
+				if not id then
+					return
+				end
+				if not profile_key(npc) then
+					return
+				end
+				if not is_restock_due(id, force_refresh) then
+					return
+				end
+				snap = snapshot_ids(npc)
+				snap_id = id
+			end)
+		end
+
+		-- Store the snapshot before the base restock runs, so a synchronous callback cannot miss it.
+		if snap and snap_id then
+			pre_restock_ids[snap_id] = snap
+		end
+
+		local a, b, c = prev_update(npc, force_refresh)
+		return a, b, c
+	end
+
+	RegisterScriptCallback("trader_on_restock", function(npc)
+		if not npc then
+			return
+		end
+		local id = npc:id()
+		local before = id and pre_restock_ids[id]
+		if not before then
+			return
+		end
+		pre_restock_ids[id] = nil
+		pending_applies[id] = before
+
+		apply_seq = apply_seq + 1
+		local event_id = "tbm_apply_" .. tostring(id) .. "_" .. tostring(apply_seq)
+		CreateTimeEvent(event_id, event_id, APPLY_DELAY, apply_event, npc)
+	end)
+
+	log("installed")
+end
