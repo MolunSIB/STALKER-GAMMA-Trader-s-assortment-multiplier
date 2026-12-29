@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+	<moduleName>Trader’s assortment multiplier</moduleName>
+	<moduleImage path="fomod\images\header.png" />
+	<installSteps order="Explicit">
+		<installStep name="Выберите версию мода / Choose mod version">
+			<optionalFileGroups order="Explicit">
+				<group name="Версия мода / Mod version" type="SelectExactlyOne">
+					<plugins order="Explicit">
+						<plugin name="Без Raylink (чистая версия) / Clean (no Raylink)">
+							<description>Для одиночной GAMMA и игры без Raylink.&#10;В моде нет ни кода, ни настроек Raylink: только глобальный множитель и индивидуальные ползунки для 31 торгового профиля.&#10;&#10;For single-player GAMMA and games without Raylink.&#10;No Raylink code or settings at all: only the global multiplier and individual sliders for 31 trader profiles.</description>
+							<image path="fomod\images\clean.png" />
+							<files>
+								<folder source="Clean\gamedata" destination="gamedata" priority="0" />
+							</files>
+							<typeDescriptor>
+								<type name="Recommended"/>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="С поддержкой Raylink / With Raylink support">
+							<description>Для игры с Raylink.&#10;Добавляет галочку Raylink, ползунок множителя Raylink (умножается на число игроков онлайн) и проверку штатной балансировки партии Raylink: при её включении множитель Raylink недоступен.&#10;&#10;For playing with Raylink.&#10;Adds the Raylink checkbox, the Raylink multiplier slider (multiplied by the number of players online) and a check for Raylink's built-in party balance: the Raylink multiplier is unavailable while that balance is enabled.</description>
+							<image path="fomod\images\raylink.png" />
+							<files>
+								<folder source="WithRaylink\gamedata" destination="gamedata" priority="0" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional"/>
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+	</installSteps>
+</config>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fomod>
+	<Name>Trader’s assortment multiplier</Name>
+	<Author/>
+	<Version>1.1</Version>
+	<Website/>
+	<Description>Multiplies trader restock assortment: one global multiplier or individual sliders for 31 trader profiles, final multiplier capped at x10. The installer lets you choose between a clean version without any Raylink code (for single-player GAMMA) and a version with optional Raylink players-online scaling.</Description>
+	<Groups>
+		<element>Gameplay</element>
+	</Groups>
+</fomod>

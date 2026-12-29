@@ -1,0 +1,72 @@
+-- Trader's assortment multiplier - MCM options
+
+local PATH = "trader_balance_mover"
+local MAX_MULT = 10
+local STEP = 0.1
+
+local PROFILES = {
+	"trade_stalker_sidorovich",
+	"trade_generic_barman",
+	"trade_generic_mechanic",
+	"trade_generic_medic",
+	"trade_stalker_butcher",
+	"trade_stalker_owl",
+	"trade_stalker_nimble",
+	"trade_stalker_loris",
+	"trade_stalker_flea_market",
+	"trade_stalker_flea_market_night",
+	"trade_csky_spore",
+	"trade_ecolog_hermann",
+	"trade_ecolog_sakharov",
+	"trade_freedom_ashot",
+	"trade_freedom",
+	"trade_duty",
+	"trade_bandit",
+	"trade_bandit_basic",
+	"trade_renegade",
+	"trade_mercenary",
+	"trade_mercenary_basic",
+	"trade_mercenary_meeker",
+	"trade_monolith",
+	"trade_monolith_basic",
+	"trade_military",
+	"trade_military_esc",
+	"trade_isg",
+	"trade_isg_light",
+	"trade_isg_mission",
+	"trade_greh",
+	"trade_stalker_basic",
+}
+
+function on_mcm_load()
+	local gr = {
+		{ id = "title", type = "slide", text = "ui_mcm_trader_balance_mover_title", size = { 512, 50 }, spacing = 20 },
+		{ id = "desc_main", type = "desc", clr = { 200, 200, 255, 200 }, text = "ui_mcm_trader_balance_mover_desc_main" },
+		{ id = "divider_1", type = "line" },
+		{ id = "global_enabled", type = "check", val = 1, def = false },
+		{ id = "global_mult", type = "track", val = 2, min = 1, max = MAX_MULT, step = STEP, def = 1 },
+		{ id = "divider_2", type = "line" },
+		{ id = "individual_desc", type = "desc", clr = { 200, 200, 255, 200 }, text = "ui_mcm_trader_balance_mover_individual_desc" },
+		{ id = "divider_3", type = "line" },
+	}
+
+	for i = 1, #PROFILES do
+		local key = PROFILES[i]
+		gr[#gr + 1] = {
+			id = key,
+			type = "track",
+			val = 2,
+			min = 1,
+			max = MAX_MULT,
+			step = STEP,
+			def = 1,
+		}
+	end
+
+	return {
+		id = PATH,
+		sh = true,
+		text = "ui_mcm_menu_trader_balance_mover",
+		gr = gr,
+	}
+end
